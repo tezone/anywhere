@@ -8,7 +8,6 @@
 import Foundation
 import SQLite3
 import Synchronization
-import AnywhereRules
 
 nonisolated private let logger = AnywhereLogger(category: "RoutingRulesDatabase")
 
@@ -18,7 +17,7 @@ nonisolated final class RoutingRulesDatabase: Sendable {
     private let databaseHandle: Mutex<OpaquePointer?>
 
     private init() {
-        guard let url = AnywhereRules.databaseURL else {
+        guard let url = Bundle.main.url(forResource: "Rules", withExtension: "db") else {
             logger.error("[Routing] Rules.db not found")
             self.databaseHandle = Mutex(nil)
             return
