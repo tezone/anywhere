@@ -19,6 +19,17 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+      - name: Preflight Swift package compatibility
+        run: |
+          set -euo pipefail
+          swift --version
+          for manifest in Packages/*/Package.swift; do
+            if grep -q '^// swift-tools-version: 6.4' "$manifest"; then
+              sed -i '' '1s/6\.4/6.3/' "$manifest"
+            fi
+            swift package --package-path "$(dirname "$manifest")" dump-package >/dev/null
+          done
+          xcodebuild -resolvePackageDependencies -project Anywhere.xcodeproj -scheme Anywhere -derivedDataPath "$RUNNER_TEMP/AnywhereBuild"
       - name: Build unsigned device app
         run: |
           set -o pipefail
