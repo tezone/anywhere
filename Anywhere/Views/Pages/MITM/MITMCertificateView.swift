@@ -74,7 +74,7 @@ struct MITMCertificateView: View {
         Form {
             Section {
                 HStack {
-                    Image("certificate")
+                    Image(systemName: "checkmark.seal")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 60)

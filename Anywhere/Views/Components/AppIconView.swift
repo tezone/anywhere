@@ -15,11 +15,11 @@ struct AppIconView: View {
     }
     
     var body: some View {
-        Image(name)
-            .interpolation(.high)
+        Image(systemName: "globe")
             .resizable()
             .scaledToFit()
             .frame(width: 30, height: 30)
             .clipShape(.rect(cornerRadius: 8))
+            .accessibilityLabel(name)
     }
 }

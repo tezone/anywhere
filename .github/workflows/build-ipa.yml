@@ -42,13 +42,13 @@ jobs:
       - name: Build unsigned device app
         run: |
           set -euo pipefail
-          xcodebuild -quiet -jobs 2 -project Anywhere.xcodeproj \
+          xcodebuild -quiet -project Anywhere.xcodeproj \
             -scheme Anywhere -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/AnywhereBuild" \
             -resultBundlePath "$RUNNER_TEMP/AnywhereBuild.xcresult" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" SWIFT_COMPILATION_MODE=singlefile build \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build \
             2>&1 | tee "$RUNNER_TEMP/anywhere-xcodebuild.log"
       - name: Summarize Xcode build failure
         if: failure()
