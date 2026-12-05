@@ -42,12 +42,28 @@ jobs:
       - name: Build unsigned device app
         run: |
           set -euo pipefail
-          xcodebuild -project Anywhere.xcodeproj \
+          xcodebuild -quiet -jobs 2 -project Anywhere.xcodeproj \
             -scheme Anywhere -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/AnywhereBuild" \
+            -resultBundlePath "$RUNNER_TEMP/AnywhereBuild.xcresult" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" SWIFT_COMPILATION_MODE=singlefile build \
+            2>&1 | tee "$RUNNER_TEMP/anywhere-xcodebuild.log"
+      - name: Summarize Xcode build failure
+        if: failure()
+        run: |
+          if [[ -d "$RUNNER_TEMP/AnywhereBuild.xcresult" ]]; then
+            xcrun xcresulttool get build-results --path "$RUNNER_TEMP/AnywhereBuild.xcresult"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Anywhere-build-diagnostics
+          path: |
+            ${{ runner.temp }}/anywhere-xcodebuild.log
+            ${{ runner.temp }}/AnywhereBuild.xcresult/
+          if-no-files-found: ignore
       - name: Package and validate IPA
         run: |
           set -euo pipefail
