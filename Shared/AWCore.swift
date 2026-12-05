@@ -24,8 +24,15 @@ nonisolated final class AWCore {
         Bundle.main.bundleIdentifier == Identifier.bundle
     }
     
+    static let appGroupContainerURL = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: Identifier.appGroupSuite
+    )
+
     nonisolated(unsafe) private static let userDefaults: UserDefaults = {
-        let defaults = UserDefaults(suiteName: Identifier.appGroupSuite)!
+        let sharedDefaults = appGroupContainerURL.flatMap { _ in
+            UserDefaults(suiteName: Identifier.appGroupSuite)
+        }
+        let defaults = sharedDefaults ?? .standard
         migrateLegacySettings(defaults)
         defaults.register(defaults: [
             UserDefaultsKey.blockWebRTC: true,
@@ -599,39 +606,43 @@ nonisolated final class AWCore {
 
     // MARK: - Routing Data
 
-    private static let routingDataURL = FileManager.default
-        .containerURL(forSecurityApplicationGroupIdentifier: Identifier.appGroupSuite)!
-        .appendingPathComponent("routing.bin")
+    private static let routingDataURL = appGroupContainerURL?.appendingPathComponent("routing.bin")
     
     static func getRoutingData() -> Data? {
-        try? Data(contentsOf: routingDataURL, options: .mappedIfSafe)
+        guard let routingDataURL else { return nil }
+        return try? Data(contentsOf: routingDataURL, options: .mappedIfSafe)
     }
 
-    static func setRoutingData(_ data: Data) {
+    static func setRoutingData(_ data: Data) -> Bool {
+        guard let routingDataURL else { return false }
         do {
             try data.write(to: routingDataURL, options: [.atomic, .noFileProtection])
             // Drop the obsolete UserDefaults copy now that routing lives in a file.
             userDefaults.removeObject(forKey: "routingData")
+            return true
         } catch {
             logger.report(AnywhereError.store(.saveFailed(.routingPayload, underlying: error)))
+            return false
         }
     }
 
     // MARK: - MITM Data
 
-    private static let mitmDataURL = FileManager.default
-        .containerURL(forSecurityApplicationGroupIdentifier: Identifier.appGroupSuite)!
-        .appendingPathComponent("mitm.bin")
+    private static let mitmDataURL = appGroupContainerURL?.appendingPathComponent("mitm.bin")
 
     static func getMITMData() -> Data? {
-        try? Data(contentsOf: mitmDataURL, options: .mappedIfSafe)
+        guard let mitmDataURL else { return nil }
+        return try? Data(contentsOf: mitmDataURL, options: .mappedIfSafe)
     }
 
-    static func setMITMData(_ data: Data) {
+    static func setMITMData(_ data: Data) -> Bool {
+        guard let mitmDataURL else { return false }
         do {
             try data.write(to: mitmDataURL, options: [.atomic, .noFileProtection])
+            return true
         } catch {
             logger.report(AnywhereError.store(.saveFailed(.mitmPayload, underlying: error)))
+            return false
         }
     }
     

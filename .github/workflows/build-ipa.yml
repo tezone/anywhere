@@ -1,4 +1,4 @@
-name: Build unsigned iOS IPA
+name: Build iOS IPA for re-signing
 on:
   workflow_dispatch:
   push:
@@ -64,28 +64,32 @@ jobs:
             ${{ runner.temp }}/anywhere-xcodebuild.log
             ${{ runner.temp }}/AnywhereBuild.xcresult/
           if-no-files-found: ignore
-      - name: Package and validate IPA
+      - name: Ad hoc sign and validate IPA
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/AnywhereBuild/Build/Products/Release-iphoneos/Anywhere.app"
+          mkdir -p dist "$RUNNER_TEMP/ipa/Payload"
+          app="$RUNNER_TEMP/ipa/Payload/Anywhere.app"
+          ditto "$RUNNER_TEMP/AnywhereBuild/Build/Products/Release-iphoneos/Anywhere.app" "$app"
           for bundle in "$app" "$app/PlugIns/Anywhere Network Extension.appex" "$app/PlugIns/Anywhere Widget.appex"; do
             executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")"
             test "$(xcrun lipo -archs "$bundle/$executable")" = arm64
             xcrun vtool -show-build "$bundle/$executable" | grep -E 'platform IOS$'
-            test ! -e "$bundle/_CodeSignature"
             test ! -e "$bundle/embedded.mobileprovision"
             xcrun otool -L "$bundle/$executable"
           done
           cmp Shared/DataStore/Rules.db "$app/Rules.db"
-          mkdir -p dist "$RUNNER_TEMP/ipa/Payload"
-          ditto "$app" "$RUNNER_TEMP/ipa/Payload/Anywhere.app"
-          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/Anywhere-unsigned.ipa" Payload)
-          unzip -tq dist/Anywhere-unsigned.ipa
+          # Sign nested bundles first and leave provisioning to the final signer.
+          codesign --force --sign - --timestamp=none "$app/PlugIns/Anywhere Network Extension.appex"
+          codesign --force --sign - --timestamp=none "$app/PlugIns/Anywhere Widget.appex"
+          codesign --force --sign - --timestamp=none "$app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/Anywhere-resignable.ipa" Payload)
+          unzip -oq dist/Anywhere-resignable.ipa -d "$RUNNER_TEMP/ipa-verification"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/ipa-verification/Payload/Anywhere.app"
           for target in Anywhere 'Anywhere Network Extension' 'Anywhere Widget'; do
             cp "$target/$target.entitlements" dist/
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: Anywhere-unsigned
+          name: Anywhere-resignable
           path: dist/
           if-no-files-found: error

@@ -597,8 +597,7 @@ nonisolated struct MITMSnapshot: Codable, Equatable {
     func exportBinaryToAppGroup() -> Bool {
         let data = MITMBinaryWriter.encode(enabled: AWCore.getMITMEnabled(), ruleSets: liveRuleSets)
         guard data != AWCore.getMITMData() else { return false }
-        AWCore.setMITMData(data)
-        return true
+        return AWCore.setMITMData(data)
     }
 }
 

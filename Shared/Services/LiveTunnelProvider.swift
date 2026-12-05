@@ -49,6 +49,9 @@ final class LiveTunnelProvider: TunnelProviding {
     }
 
     func start(_ request: TunnelStartRequest) async throws {
+        guard AWCore.appGroupContainerURL != nil else {
+            throw AnywhereError.tunnel(.appGroupUnavailable)
+        }
         guard let manager else { return }
 
         let tunnelProtocol = NETunnelProviderProtocol()

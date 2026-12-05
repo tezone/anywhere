@@ -273,6 +273,7 @@ nonisolated enum AnywhereError: Error {
     // MARK: Tunnel
 
     enum Tunnel: Sendable {
+        case appGroupUnavailable
         case invalidConfiguration
         case settingsApplyFailed(underlying: any Error)
         case ipcFailed(underlying: any Error)
@@ -609,6 +610,7 @@ nonisolated extension AnywhereError.Subscription {
 nonisolated extension AnywhereError.Tunnel {
     var failureDescription: String {
         switch self {
+        case .appGroupUnavailable: "the signing profile must grant access to the shared App Group"
         case .invalidConfiguration: "invalid or missing configuration"
         case .settingsApplyFailed(let underlying):
             "failed to apply tunnel settings: \(AnywhereError.describe(underlying))"

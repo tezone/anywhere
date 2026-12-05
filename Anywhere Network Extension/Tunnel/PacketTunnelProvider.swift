@@ -54,6 +54,9 @@ nonisolated class PacketTunnelProvider: NEPacketTunnelProvider, @unchecked Senda
     // MARK: - Tunnel Lifecycle
 
     override func startTunnel(options: [String : NSObject]? = nil) async throws {
+        guard AWCore.appGroupContainerURL != nil else {
+            throw AnywhereError.tunnel(.appGroupUnavailable)
+        }
         enum Claim { case proceed(UInt64), alreadyUp, superseded }
         let claim: Claim = providerState.withLock { state in
             switch state.phase {

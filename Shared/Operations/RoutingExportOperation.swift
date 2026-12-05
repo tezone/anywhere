@@ -167,8 +167,7 @@ struct RoutingExportOperation {
             let configurationData = (try? encoder.encode(configurationsById)) ?? Data([0x7B, 0x7D])  // "{}"
             let data = RoutingBinaryWriter.encode(configurationData: configurationData, entries: entries)
 
-            if data != AWCore.getRoutingData() {
-                AWCore.setRoutingData(data)
+            if data != AWCore.getRoutingData(), AWCore.setRoutingData(data) {
                 AWNotificationCenter.notifyRoutingChanged()
             }
         }.value
