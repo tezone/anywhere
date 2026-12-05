@@ -1,0 +1,41 @@
+name: Build unsigned iOS IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Show Xcode and SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build unsigned device app
+        run: |
+          set -o pipefail
+          xcodebuild -project Anywhere.xcodeproj \
+            -scheme Anywhere -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/AnywhereBuild" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build
+      - name: Package and validate IPA
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/AnywhereBuild/Build/Products/Release-iphoneos/Anywhere.app"
+          test -f "$app/Anywhere"
+          test -d "$app/PlugIns/Anywhere Network Extension.appex"
+          mkdir -p "$GITHUB_WORKSPACE/dist" "$RUNNER_TEMP/ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/Anywhere.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/Anywhere-unsigned.ipa" Payload)
+          unzip -t dist/Anywhere-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anywhere-unsigned
+          path: dist/Anywhere-unsigned.ipa
+          if-no-files-found: error
